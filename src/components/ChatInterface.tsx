@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send } from 'lucide-react';
+import { Send, ImagePlus } from 'lucide-react';
 import { sendMessage, type ChatMessage } from '../lib/gemini';
-import { saveChatMessage, loadUserChatHistory, auth } from '../lib/firebase';
+import { saveChatMessage, loadUserChatHistory, auth, getUserRecentQuizScore } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 
 const SUGGESTED_PROMPTS = [
@@ -48,8 +48,10 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -65,6 +67,15 @@ export default function ChatInterface() {
         const history = await loadUserChatHistory();
         if (history.length > 0) {
           setMessages(history);
+        } else {
+          // Proactive Tutor Logic
+          const pastScore = await getUserRecentQuizScore();
+          if (pastScore && (pastScore.score / pastScore.total) < 0.5) {
+            setMessages([{
+              role: 'model',
+              content: "Namaste! 🙏 I noticed you had some trouble with your recent quiz. Don't worry, Indian elections can be complex! Is there a specific topic like EVMs, the Election Commission, or Voting Rights that you'd like me to explain simply?"
+            }]);
+          }
         }
       } else {
         setMessages([]); // Clear history on logout
@@ -73,20 +84,34 @@ export default function ChatInterface() {
     return () => unsubscribe();
   }, []);
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSelectedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSend = async (text?: string) => {
     const messageText = text || input.trim();
-    if (!messageText || isLoading) return;
+    if ((!messageText && !selectedImage) || isLoading) return;
 
     setInput('');
-    const userMessage: ChatMessage = { role: 'user', content: messageText };
+    const imageToSend = selectedImage;
+    setSelectedImage(null);
+
+    const userMessage: ChatMessage = { role: 'user', content: messageText || "Please analyze this image.", image: imageToSend || undefined };
     setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
     
     // Save user message to Firebase silently
-    saveChatMessage('user', messageText);
+    saveChatMessage('user', messageText || "Uploaded an image for analysis.");
 
     try {
-      const response = await sendMessage(messages, messageText);
+      const response = await sendMessage(messages, messageText, imageToSend || undefined);
       const botMessage: ChatMessage = { role: 'model', content: response };
       setMessages(prev => [...prev, botMessage]);
       
@@ -164,7 +189,10 @@ export default function ChatInterface() {
               {msg.role === 'model' && i === messages.length - 1 && !isLoading ? (
                 <TypewriterText text={msg.content} onComplete={scrollToBottom} />
               ) : (
-                <div dangerouslySetInnerHTML={{ __html: formatMessage(msg.content) }} />
+                <>
+                  {msg.image && <img src={msg.image} alt="User Upload" className="chat-bubble-image" />}
+                  <div dangerouslySetInnerHTML={{ __html: formatMessage(msg.content) }} />
+                </>
               )}
             </motion.div>
           ))}
@@ -186,14 +214,37 @@ export default function ChatInterface() {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="chat-input-area" id="chat-input-area">
+      <div className="chat-input-area" id="chat-input-area" style={{ position: 'relative' }}>
+        {selectedImage && (
+          <div 
+            className="chat-image-preview" 
+            style={{ backgroundImage: `url(${selectedImage})` }}
+            onClick={() => setSelectedImage(null)}
+            title="Click to remove"
+          />
+        )}
+        <input 
+          type="file" 
+          accept="image/*" 
+          ref={fileInputRef} 
+          style={{ display: 'none' }} 
+          onChange={handleImageSelect}
+        />
+        <button 
+          className="chat-upload-btn" 
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isLoading}
+          aria-label="Upload image"
+        >
+          <ImagePlus size={20} />
+        </button>
         <textarea
           ref={inputRef}
           className="chat-input"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask about Indian elections..."
+          placeholder="Ask about elections or upload an image..."
           rows={1}
           id="chat-input"
           aria-label="Type your message about elections"
@@ -202,7 +253,7 @@ export default function ChatInterface() {
         <motion.button
           className="chat-send-btn"
           onClick={() => handleSend()}
-          disabled={!input.trim() || isLoading}
+          disabled={(!input.trim() && !selectedImage) || isLoading}
           whileTap={{ scale: 0.9 }}
           id="chat-send-button"
           aria-label="Send message"

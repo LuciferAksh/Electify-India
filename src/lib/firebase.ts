@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, addDoc, serverTimestamp, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
 import { getAnalytics, logEvent } from 'firebase/analytics';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { getFunctions } from 'firebase/functions';
 
 // These would normally be populated from env variables in a real production environment
 const firebaseConfig = {
@@ -26,6 +27,9 @@ export const db = getFirestore(app);
 // Initialize Auth
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+// Initialize Functions
+export const functions = getFunctions(app);
 
 export const loginWithGoogle = async () => {
   try {
@@ -107,5 +111,28 @@ export async function loadUserChatHistory() {
   } catch (error) {
     console.error("Error loading chat history:", error);
     return [];
+  }
+}
+
+/**
+ * Utility to get the user's most recent quiz score
+ */
+export async function getUserRecentQuizScore(): Promise<{score: number, total: number} | null> {
+  try {
+    const user = auth.currentUser;
+    if (!user) return null;
+
+    const scoresRef = collection(db, 'quiz_scores');
+    const q = query(scoresRef, where('uid', '==', user.uid), orderBy('timestamp', 'desc'), limit(1));
+    const snapshot = await getDocs(q);
+    
+    if (!snapshot.empty) {
+      const data = snapshot.docs[0].data();
+      return { score: data.score, total: data.total };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error loading recent score:", error);
+    return null;
   }
 }

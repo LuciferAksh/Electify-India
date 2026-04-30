@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { saveQuizScore } from '../lib/firebase';
+import { saveQuizScore, getUserRecentQuizScore } from '../lib/firebase';
 import { generateQuizQuestions, type QuizQuestion } from '../lib/gemini';
 
 const STATIC_QUESTIONS: QuizQuestion[] = [
@@ -75,7 +75,8 @@ export default function QuizModule() {
     setScore(0);
 
     try {
-      const dynamicQuestions = await generateQuizQuestions();
+      const pastScore = await getUserRecentQuizScore();
+      const dynamicQuestions = await generateQuizQuestions(pastScore);
       if (dynamicQuestions && dynamicQuestions.length > 0) {
         setQuestions(dynamicQuestions);
       } else {

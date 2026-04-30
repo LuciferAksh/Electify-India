@@ -25,23 +25,25 @@ This project was engineered for maximum performance, security, and integration w
 
 ## ✨ Key Features (The "Wow" Factor)
 
-*   **Digestive Conversational AI:** Gemini is tuned to explain complex topics (like the Model Code of Conduct) using simple analogies and scannable formatting.
-*   **Dynamic AI Quizzes:** Every quiz session is unique. Gemini generates fresh, diverse questions on the fly, complete with educational explanations.
-*   **Personalized History:** Logged-in users can resume their AI conversations and track their quiz scores across devices.
+*   **Multimodal Vision AI:** Users can upload images of EVMs, ballot papers, or Voter IDs, and Gemini will use its native vision capabilities to analyze and explain them.
+*   **Proactive Tutor Logic:** The AI proactively initiates conversations. If a user scores <50% on a quiz, the Chat tab automatically offers targeted help on the topics they struggled with.
+*   **Native Multilingual Support:** System instructions enforce native language responses. If a user asks a question in Hindi or Bengali, the AI responds fluently in that language without external translation APIs.
+*   **Dynamic Context-Aware Quizzes:** Every quiz session is unique. Gemini generates fresh questions on the fly, tailoring the difficulty based on the user's most recent quiz score stored in Firestore.
 *   **Tactile UI/UX:**
-    *   **3D Tilt Cards:** Learn cards that physically react to mouse movements.
-    *   **Typewriter Streaming:** AI responses that feel like a real-time conversation.
-    *   **Scroll-Triggered Animations:** A timeline that comes alive as you explore the election process.
+    *   **3D Tilt Cards:** Learn cards that physically react to mouse movements via Framer Motion.
+    *   **Typewriter Streaming:** AI responses that feel like a real-time conversation, preventing "walls of text."
+    *   **Smooth Layout Transitions:** Chat headers intelligently glide into position when conversations start.
     *   **Celebratory Confetti:** Interactive rewards for high quiz scores.
 
 ---
 
-## 🔒 Security & Quality
+## 🔒 Enterprise-Grade Security & Efficiency
 
-*   **Zero-Hardcoded Secrets:** All API keys and Firebase configurations are managed via environment variables.
+*   **Serverless Cloud Functions (Backend Security):** Zero exposed API keys. The React frontend uses Firebase `httpsCallable` to securely route requests to Node.js backend functions, where the Gemini API key is heavily guarded inside Google Cloud Secret Manager.
+*   **Advanced Code Splitting:** Implemented Vite manual Rollup chunking to split massive third-party libraries (Firebase, React, Framer Motion) into distinct optimized bundles, resulting in near-instant initial load times.
 *   **Automated Testing:** 100% core component coverage using **Vitest** and **React Testing Library**.
-*   **Code Quality:** Strict linting enforced by **ESLint 9** with TypeScript and React Hook rules.
-*   **Accessibility (A11y):** Fully ARIA-compliant with keyboard navigation and screen-reader optimizations.
+*   **Code Quality:** Strict linting enforced by **ESLint 9** and rigorous type safety with `strict: true` in TypeScript.
+*   **Accessibility (A11y):** Fully ARIA-compliant with keyboard navigation, screen-reader optimizations, and `aria-live` regions for dynamic chat updates.
 
 ---
 
@@ -50,6 +52,7 @@ This project was engineered for maximum performance, security, and integration w
 ### Prerequisites
 *   Node.js (v18+)
 *   Firebase CLI (`npm install -g firebase-tools`)
+*   A Firebase project on the **Blaze (Pay-as-you-go) plan** (required for Cloud Functions).
 
 ### Installation
 1.  Clone the repository:
@@ -57,14 +60,14 @@ This project was engineered for maximum performance, security, and integration w
     git clone https://github.com/yourusername/electify-india.git
     cd electify-india
     ```
-2.  Install dependencies:
+2.  Install dependencies for both frontend and backend:
     ```bash
     npm install
+    cd functions && npm install && cd ..
     ```
-3.  Configure environment:
-    Create a `.env` file in the root and add your keys:
+3.  Configure frontend environment:
+    Create a `.env` file in the root and add your Firebase project keys:
     ```env
-    VITE_GEMINI_API_KEY=your_key
     VITE_FIREBASE_API_KEY=your_key
     VITE_FIREBASE_AUTH_DOMAIN=...
     VITE_FIREBASE_PROJECT_ID=...
@@ -74,15 +77,24 @@ This project was engineered for maximum performance, security, and integration w
     VITE_FIREBASE_MEASUREMENT_ID=...
     ```
 
+### Backend Setup (Security First 🛡️)
+The Gemini API key is completely hidden from the frontend. You must set it securely in your Firebase Cloud Functions environment:
+```bash
+# Set your Gemini API Key as a Google Cloud secret
+firebase functions:secrets:set GEMINI_API_KEY
+```
+
 ### Running Locally
+To test the frontend locally connected to your live Firebase project:
 ```bash
 npm run dev
 ```
 
-### Deployment
+### Full Deployment
+Compile the frontend and deploy both the Hosting assets and Cloud Functions:
 ```bash
 npm run build
-firebase deploy --only hosting
+firebase deploy
 ```
 
 ---

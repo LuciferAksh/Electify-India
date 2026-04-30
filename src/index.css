@@ -351,6 +351,66 @@ body {
 .chat-bubble.model strong { color: var(--accent-orange); }
 .chat-bubble.model a { color: var(--accent-cyan); text-decoration: underline; }
 
+/* Image Upload UI */
+.chat-image-preview {
+  position: absolute;
+  bottom: 70px;
+  left: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--accent-primary);
+  background-size: cover;
+  background-position: center;
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+  cursor: pointer;
+}
+.chat-image-preview::after {
+  content: '×';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: var(--accent-red);
+  color: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  opacity: 0;
+  transition: var(--transition-fast);
+}
+.chat-image-preview:hover::after {
+  opacity: 1;
+}
+.chat-bubble-image {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  display: block;
+}
+.chat-upload-btn {
+  width: 40px;
+  height: 48px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-base);
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.chat-upload-btn:hover { 
+  color: var(--accent-primary); 
+  background: var(--bg-glass-hover);
+}
+
 .typing-indicator {
   display: flex;
   gap: 5px;

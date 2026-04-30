@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, LogOut, Loader2 } from 'lucide-react';
 import Navigation, { type TabId } from './components/Navigation';
-import ChatInterface from './components/ChatInterface';
-import LearnModule from './components/LearnModule';
-import QuizModule from './components/QuizModule';
-import ElectionTimeline from './components/ElectionTimeline';
 import { auth, loginWithGoogle, logout } from './lib/firebase';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+
+const ChatInterface = lazy(() => import('./components/ChatInterface'));
+const LearnModule = lazy(() => import('./components/LearnModule'));
+const QuizModule = lazy(() => import('./components/QuizModule'));
+const ElectionTimeline = lazy(() => import('./components/ElectionTimeline'));
 
 const pageVariants = {
   initial: { opacity: 0, y: 16 },
@@ -68,10 +69,18 @@ export default function App() {
               exit="exit"
               transition={{ duration: 0.25 }}
             >
-              {activeTab === 'chat' && <ChatInterface />}
-              {activeTab === 'learn' && <LearnModule />}
-              {activeTab === 'quiz' && <QuizModule />}
-              {activeTab === 'timeline' && <ElectionTimeline />}
+              <Suspense fallback={
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', minHeight: '300px' }}>
+                  <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
+                    <Loader2 size={48} color="var(--accent-primary)" />
+                  </motion.div>
+                </div>
+              }>
+                {activeTab === 'chat' && <ChatInterface />}
+                {activeTab === 'learn' && <LearnModule />}
+                {activeTab === 'quiz' && <QuizModule />}
+                {activeTab === 'timeline' && <ElectionTimeline />}
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>
