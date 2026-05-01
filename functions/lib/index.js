@@ -54,18 +54,18 @@ Expertise:
 Indian General Elections, State Assembly, Voter Registration, EVM/VVPAT mechanics, Model Code of Conduct, Constitutional Articles (324-329), and the 'cVIGIL' app.
 
 Add relevant emoji 🗳️ 🇮🇳 to keep it engaging but professional.`;
-exports.chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data, context) => {
-    var _a;
+exports.chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data) => {
+    var _a, _b, _c;
     try {
-        const API_KEY = process.env.GEMINI_API_KEY || "";
+        const API_KEY = (_a = process.env.GEMINI_API_KEY) !== null && _a !== void 0 ? _a : "";
         const genAI = new generative_ai_1.GoogleGenerativeAI(API_KEY);
         const { history, message, imageBase64 } = data;
         const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash', systemInstruction: SYSTEM_INSTRUCTION });
         const formattedHistory = history.map((m) => {
-            var _a;
+            var _a, _b;
             const parts = [{ text: m.content }];
             if (m.image) {
-                const mimeType = ((_a = m.image.match(/data:(.*?);/)) === null || _a === void 0 ? void 0 : _a[1]) || 'image/jpeg';
+                const mimeType = (_b = (_a = m.image.match(/data:(.*?);/)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : 'image/jpeg';
                 const base64Data = m.image.split(',')[1];
                 if (base64Data) {
                     parts.push({ inlineData: { data: base64Data, mimeType } });
@@ -76,7 +76,7 @@ exports.chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).http
         const chat = model.startChat({ history: formattedHistory });
         const messageParts = [{ text: message || "Please analyze this image." }];
         if (imageBase64) {
-            const mimeType = ((_a = imageBase64.match(/data:(.*?);/)) === null || _a === void 0 ? void 0 : _a[1]) || 'image/jpeg';
+            const mimeType = (_c = (_b = imageBase64.match(/data:(.*?);/)) === null || _b === void 0 ? void 0 : _b[1]) !== null && _c !== void 0 ? _c : 'image/jpeg';
             const base64Data = imageBase64.split(',')[1];
             if (base64Data) {
                 messageParts.push({ inlineData: { data: base64Data, mimeType } });
@@ -90,9 +90,10 @@ exports.chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).http
         throw new functions.https.HttpsError("internal", "Failed to communicate with AI model.");
     }
 });
-exports.generateQuiz = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data, context) => {
+exports.generateQuiz = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data) => {
+    var _a;
     try {
-        const API_KEY = process.env.GEMINI_API_KEY || "";
+        const API_KEY = (_a = process.env.GEMINI_API_KEY) !== null && _a !== void 0 ? _a : "";
         const genAI = new generative_ai_1.GoogleGenerativeAI(API_KEY);
         const pastScore = data.pastScore;
         const model = genAI.getGenerativeModel({

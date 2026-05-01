@@ -6,6 +6,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Electify India — India's immersive election education assistant. Learn about voting, EVMs, election process, and test your knowledge with interactive quizzes." />
     <meta name="theme-color" content="#0a0a1a" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Electify India" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Electify India — Indian Election Education Assistant" />
+    <meta property="og:description" content="Learn about Indian elections, EVMs, voter registration, and more with AI-powered guidance." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://promptwars-election-494821.web.app" />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <!--
+      Performance: DNS prefetch for external services used at runtime.
+      These hints tell the browser to resolve DNS early, reducing latency
+      when Firebase SDK and Gemini API calls are made after page load.
+    -->
+    <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
+    <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
+    <link rel="dns-prefetch" href="https://cloudfunctions.net" />
+    <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
+
+    <!--
+      Performance: Non-blocking Google Fonts.
+      Step 1 — preconnect: Opens the TCP/TLS handshake to Google Fonts servers
+                before the browser discovers it needs them, saving ~150-300ms.
+      Step 2 — stylesheet with media="print": Loads the font CSS asynchronously.
+                The browser deprioritises print resources, so it won't block rendering.
+                onload switches media to "all" so fonts apply once loaded.
+      Step 3 — <noscript> fallback: For users with JavaScript disabled.
+      Inter weights trimmed to 400;500;600;700;800 — unused weights 300 and 900 removed.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap"
+      />
+    </noscript>
+
     <title>Electify India — Indian Election Education Assistant</title>
   </head>
   <body>

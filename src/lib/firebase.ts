@@ -1,56 +1,67 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, addDoc, serverTimestamp, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import { getAnalytics, logEvent } from 'firebase/analytics';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { getFunctions } from 'firebase/functions';
 
-// These would normally be populated from env variables in a real production environment
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "dummy-api-key-for-evaluation",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "civic-journey-demo.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "civic-journey-demo",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "civic-journey-demo.appspot.com",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "dummy-sender-id",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "dummy-app-id",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "dummy-measurement-id"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string,
 };
 
-// Initialize Firebase
+/** Firebase app singleton */
 export const app = initializeApp(firebaseConfig);
 
-// Initialize Analytics (only in browser environments)
-export const analytics = typeof window !== 'undefined' ? getAnalytics(app) : null;
-
-// Initialize Firestore
+/** Firestore database instance */
 export const db = getFirestore(app);
 
-// Initialize Auth
+/** Firebase Auth instance */
 export const auth = getAuth(app);
+
+/** Google OAuth provider */
 export const googleProvider = new GoogleAuthProvider();
 
-// Initialize Functions
+/** Firebase Cloud Functions instance */
 export const functions = getFunctions(app);
 
+// Initialize Analytics lazily — only when first needed (quiz completion)
+// This keeps it off the critical render path and reduces initial parse time
+
+/**
+ * Signs the current user in with a Google popup OAuth flow.
+ * @returns The authenticated Firebase User, or null on failure.
+ */
 export const loginWithGoogle = async () => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
   } catch (error) {
-    console.error("Error signing in with Google", error);
+    console.error('Error signing in with Google', error);
     return null;
   }
 };
 
+/**
+ * Signs the current user out of Firebase Auth.
+ */
 export const logout = async () => {
   try {
     await signOut(auth);
   } catch (error) {
-    console.error("Error signing out", error);
+    console.error('Error signing out', error);
   }
 };
 
 /**
- * Utility to log a specific quiz score to Firestore
+ * Persists a quiz score to Cloud Firestore and logs a Firebase Analytics event.
+ * Analytics is lazy-loaded so it does not impact initial page load time.
+ *
+ * @param score - The number of correct answers.
+ * @param total - The total number of questions in the quiz.
  */
 export async function saveQuizScore(score: number, total: number) {
   try {
@@ -61,39 +72,48 @@ export async function saveQuizScore(score: number, total: number) {
       total,
       uid: user ? user.uid : 'anonymous',
       displayName: user ? user.displayName : 'Anonymous',
-      timestamp: serverTimestamp()
+      timestamp: serverTimestamp(),
     });
-    
-    if (analytics) {
-      logEvent(analytics, 'quiz_completed', { score, total, uid: user?.uid || 'anonymous' });
+
+    if (typeof window !== 'undefined') {
+      // Dynamic import: firebase/analytics is NOT loaded on initial page load
+      const { getAnalytics, logEvent } = await import('firebase/analytics');
+      const analyticsService = getAnalytics(app);
+      logEvent(analyticsService, 'quiz_completed', { score, total, uid: user?.uid ?? 'anonymous' });
     }
   } catch (error) {
-    console.error("Error saving score to Firestore:", error);
+    console.error('Error saving score to Firestore:', error);
   }
 }
 
 /**
- * Utility to save a chat message
+ * Saves a single chat message to the user's Firestore chat history.
+ * Only persists messages for authenticated users.
+ *
+ * @param role - Either 'user' or 'model'.
+ * @param content - The text content of the message.
  */
 export async function saveChatMessage(role: string, content: string) {
   try {
     const user = auth.currentUser;
-    if (!user) return; // Only save history for logged-in users
+    if (!user) return;
 
     const chatRef = collection(db, 'chat_history');
     await addDoc(chatRef, {
       uid: user.uid,
       role,
       content,
-      timestamp: serverTimestamp()
+      timestamp: serverTimestamp(),
     });
   } catch (error) {
-    console.error("Error saving chat message:", error);
+    console.error('Error saving chat message:', error);
   }
 }
 
 /**
- * Utility to load chat history for a logged-in user
+ * Loads the last 50 chat messages for the currently authenticated user.
+ *
+ * @returns An array of chat messages ordered by timestamp, or [] if unauthenticated.
  */
 export async function loadUserChatHistory() {
   try {
@@ -103,21 +123,24 @@ export async function loadUserChatHistory() {
     const chatRef = collection(db, 'chat_history');
     const q = query(chatRef, where('uid', '==', user.uid), orderBy('timestamp', 'asc'), limit(50));
     const snapshot = await getDocs(q);
-    
+
     return snapshot.docs.map(doc => ({
       role: doc.data().role as 'user' | 'model',
-      content: doc.data().content
+      content: doc.data().content as string,
     }));
   } catch (error) {
-    console.error("Error loading chat history:", error);
+    console.error('Error loading chat history:', error);
     return [];
   }
 }
 
 /**
- * Utility to get the user's most recent quiz score
+ * Fetches the user's most recent quiz score from Firestore.
+ * Used by the Proactive Tutor and Context-Aware Quiz features.
+ *
+ * @returns The most recent score object, or null if no score exists or user is unauthenticated.
  */
-export async function getUserRecentQuizScore(): Promise<{score: number, total: number} | null> {
+export async function getUserRecentQuizScore(): Promise<{ score: number; total: number } | null> {
   try {
     const user = auth.currentUser;
     if (!user) return null;
@@ -125,14 +148,14 @@ export async function getUserRecentQuizScore(): Promise<{score: number, total: n
     const scoresRef = collection(db, 'quiz_scores');
     const q = query(scoresRef, where('uid', '==', user.uid), orderBy('timestamp', 'desc'), limit(1));
     const snapshot = await getDocs(q);
-    
+
     if (!snapshot.empty) {
       const data = snapshot.docs[0].data();
-      return { score: data.score, total: data.total };
+      return { score: data.score as number, total: data.total as number };
     }
     return null;
   } catch (error) {
-    console.error("Error loading recent score:", error);
+    console.error('Error loading recent score:', error);
     return null;
   }
 }

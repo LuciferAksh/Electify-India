@@ -1,5 +1,11 @@
 import * as functions from "firebase-functions";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, type Content, type Part } from "@google/generative-ai";
+
+interface ChatMessageData {
+  role: "user" | "model";
+  content: string;
+  image?: string;
+}
 
 const SYSTEM_INSTRUCTION = `You are Electify India AI — a friendly, supportive, and expert election education assistant. 
 
@@ -20,18 +26,18 @@ Indian General Elections, State Assembly, Voter Registration, EVM/VVPAT mechanic
 
 Add relevant emoji 🗳️ 🇮🇳 to keep it engaging but professional.`;
 
-export const chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data) => {
+export const chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data: { history: ChatMessageData[]; message: string; imageBase64?: string }) => {
   try {
-    const API_KEY = process.env.GEMINI_API_KEY || "";
+    const API_KEY = process.env.GEMINI_API_KEY ?? "";
     const genAI = new GoogleGenerativeAI(API_KEY);
 
     const { history, message, imageBase64 } = data;
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash', systemInstruction: SYSTEM_INSTRUCTION });
-    
-    const formattedHistory = history.map((m: any) => {
-      const parts: any[] = [{ text: m.content }];
+
+    const formattedHistory: Content[] = history.map((m) => {
+      const parts: Part[] = [{ text: m.content }];
       if (m.image) {
-        const mimeType = m.image.match(/data:(.*?);/)?.[1] || 'image/jpeg';
+        const mimeType = m.image.match(/data:(.*?);/)?.[1] ?? 'image/jpeg';
         const base64Data = m.image.split(',')[1];
         if (base64Data) {
           parts.push({ inlineData: { data: base64Data, mimeType } });
@@ -41,10 +47,10 @@ export const chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] })
     });
 
     const chat = model.startChat({ history: formattedHistory });
-    
-    const messageParts: any[] = [{ text: message || "Please analyze this image." }];
+
+    const messageParts: Part[] = [{ text: message || "Please analyze this image." }];
     if (imageBase64) {
-      const mimeType = imageBase64.match(/data:(.*?);/)?.[1] || 'image/jpeg';
+      const mimeType = imageBase64.match(/data:(.*?);/)?.[1] ?? 'image/jpeg';
       const base64Data = imageBase64.split(',')[1];
       if (base64Data) {
         messageParts.push({ inlineData: { data: base64Data, mimeType } });
@@ -53,19 +59,19 @@ export const chatWithGemini = functions.runWith({ secrets: ["GEMINI_API_KEY"] })
 
     const result = await chat.sendMessage(messageParts);
     return { text: result.response.text() };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Gemini Chat Error:", error);
     throw new functions.https.HttpsError("internal", "Failed to communicate with AI model.");
   }
 });
 
-export const generateQuiz = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data) => {
+export const generateQuiz = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).https.onCall(async (data: { pastScore?: { score: number; total: number } | null }) => {
   try {
-    const API_KEY = process.env.GEMINI_API_KEY || "";
+    const API_KEY = process.env.GEMINI_API_KEY ?? "";
     const genAI = new GoogleGenerativeAI(API_KEY);
 
     const pastScore = data.pastScore;
-    const model = genAI.getGenerativeModel({ 
+    const model = genAI.getGenerativeModel({
       model: 'gemini-2.5-flash',
       generationConfig: {
         responseMimeType: "application/json",
@@ -109,9 +115,9 @@ export const generateQuiz = functions.runWith({ secrets: ["GEMINI_API_KEY"] }).h
     ]`;
 
     const result = await model.generateContent(prompt);
-    const responseData = JSON.parse(result.response.text());
+    const responseData = JSON.parse(result.response.text()) as { question: string; options: string[]; correct: number; explanation: string }[];
     return { questions: responseData };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Gemini Quiz Error:", error);
     throw new functions.https.HttpsError("internal", "Failed to generate quiz.");
   }

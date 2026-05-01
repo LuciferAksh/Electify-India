@@ -1,0 +1,22 @@
+{
+  "name": "Electify India",
+  "short_name": "Electify",
+  "description": "India's immersive election education assistant. Learn about voting, EVMs, and the election process.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a1a",
+  "theme_color": "#0a0a1a",
+  "orientation": "portrait-primary",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["education", "government"],
+  "screenshots": [],
+  "related_applications": []
+}

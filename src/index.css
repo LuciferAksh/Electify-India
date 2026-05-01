@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap');
+/* Google Fonts loaded non-blocking via index.html — see <link rel="preconnect"> tags */
 
 :root {
   --bg-primary: #0a0a1a;
@@ -909,4 +909,107 @@ body {
 @keyframes pulse-glow {
   0%, 100% { box-shadow: 0 0 0 0 var(--accent-primary-glow); }
   50% { box-shadow: 0 0 0 8px transparent; }
+}
+
+/* ===== Accessibility Utilities ===== */
+
+/* Visually hidden but accessible to screen readers (WCAG pattern) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* WCAG 2.4.1 — Skip Navigation Link
+   Hidden by default, appears on keyboard focus.
+   Lets keyboard/screen reader users jump straight to main content. */
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-primary);
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  z-index: 9999;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: var(--font-primary);
+  text-decoration: none;
+  transition: top 0.2s ease;
+  white-space: nowrap;
+}
+.skip-link:focus {
+  top: 0;
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* WCAG 2.4.7 — Focus Visible
+   All interactive elements must have a visible focus indicator for keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.nav-item:focus-visible,
+.suggested-prompt:focus-visible,
+.quiz-option:focus-visible,
+.quiz-next-btn:focus-visible,
+.quiz-start-btn:focus-visible,
+.learn-card:focus-visible,
+.chat-send-btn:focus-visible,
+.chat-upload-btn:focus-visible,
+.glass-card:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-primary-glow);
+}
+
+/* WCAG 2.3.3 / 2.5.3 — Prefers Reduced Motion
+   Disables non-essential animations for users who have enabled reduced motion
+   in their OS settings. Required for users with vestibular disorders. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Stop the continuous background orb animations */
+  .app-bg::before,
+  .app-bg::after {
+    animation: none;
+  }
+
+  /* Stop the typing indicator bounce */
+  .typing-dot {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* ===== Rendering Efficiency ===== */
+
+/* content-visibility: auto — browser skips layout & paint of off-screen items.
+   contain-intrinsic-size gives the browser an estimated size so scroll position
+   remains stable as items render. Applied to independently-scrolled list items. */
+.timeline-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 120px;
+}
+
+.learn-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 220px;
 }
